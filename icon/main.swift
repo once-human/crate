@@ -4,7 +4,9 @@ import AppKit
 let g = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
 g.translateBy(x: 0, y: 1024); g.scaleBy(x: 1, y: -1)
-g.addPath(CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil)); g.clip()
+// iPhone icons are a full square, because iOS rounds the corners itself.
+if CommandLine.arguments.contains("--square") { g.scaleBy(x: 1024 / 824, y: 1024 / 824); g.translateBy(x: -100, y: -100) }
+else { g.addPath(CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil)); g.clip() }
 let i = Ink(g, seed: "crate")
 let night = hex(0x22201D), clay = hex(0xD8623F), cream = hex(0xE9DEC8), ochre = hex(0xDDA23F), moss = hex(0x6C7558)
 g.setFillColor(night); g.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))

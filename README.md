@@ -16,6 +16,10 @@ You need macOS 15 or later, Xcode, and [`gh`](https://cli.github.com) signed in 
 
 This installs Crate in `~/Applications` and opens it. To edit it in Xcode, open `Package.swift`.
 
+## On your iPhone
+
+Open `iphone/Crate.xcodeproj`, choose your team and your phone, then press Run. It shows the public projects, with the same prints. With a free Apple account the app stops opening after 7 days, and running it again from Xcode brings it back.
+
 ## How it's organised
 
 | File | What it does |

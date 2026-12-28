@@ -30,7 +30,8 @@ cat > "$A/Contents/Info.plist" <<'PLIST'
 <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
 </dict></plist>
 PLIST
-codesign --force -s - "$A"
+ID=$(security find-identity -v -p codesigning | awk '/Apple Development/{print $2; exit}')
+codesign --force -s "${ID:--}" "$A"
 mkdir -p ~/Applications
 ditto "$A" ~/Applications/Crate.app
 [[ $1 == --no-open ]] || open ~/Applications/Crate.app
