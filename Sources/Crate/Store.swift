@@ -23,6 +23,8 @@ import Observation
     var filter = Filter.all
     var loading = false
     var problem: String?
+    enum Setup { case noTool, signedOut }
+    var setup: Setup?                       // what is missing before Crate can read your projects
     var loose: [Loose] = []                 // projects with no copy on GitHub
     var uploading: Set<String> = []
     var held: [String: String] = [:]        // why a project wasn't uploaded
@@ -33,7 +35,6 @@ import Observation
     var focusSearch = 0     // goes up to put the cursor in the search field
 
     static let root = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Developer")
-    static let shelves = [(folder: "now-playing", label: "Working on"), (folder: "b-sides", label: "Experiments"), (folder: "shelf", label: "Finished")]
     private static let cache = URL.cachesDirectory.appending(path: "Crate/repos.json")
 
     var visible: [Repo] {
@@ -75,7 +76,7 @@ import Observation
     // MARK: Keeping new projects on GitHub
 
     func backUpSettled() async {
-        guard autoBackup, problem == nil else { return }
+        guard autoBackup, problem == nil, setup == nil else { return }
         for project in loose where held[project.id] == nil {
             let url = project.url
             if await Task.detached(operation: { Backup.isSettled(url) }).value { await upload(project) }
@@ -98,7 +99,10 @@ import Observation
 
     func refresh() async {
         loading = true; defer { loading = false }
-        let out = await Shell.run("/opt/homebrew/bin/gh", ["repo", "list", "--limit", "1000", "--json", Repo.fields])
+        guard let gh = Shell.gh else { setup = .noTool; return }
+        guard await Shell.run(gh, ["auth", "token"]).ok else { setup = .signedOut; return }
+        setup = nil
+        let out = await Shell.run(gh, ["repo", "list", "--limit", "1000", "--json", Repo.fields])
         guard out.ok else {
             problem = "Couldn't reach GitHub. Showing the last saved list.\n\(out.error.prefix(200))"; return
         }
@@ -108,14 +112,14 @@ import Observation
         try? out.data.write(to: Self.cache)
     }
 
-    /// Finds clones inside ~/Developer/<shelf>/<project> by reading each one's GitHub address.
+    /// Finds clones inside ~/Developer by reading each one's GitHub address.
     func scan() {
         let fm = FileManager.default
         func folders(_ url: URL) -> [URL] {
             (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
         }
         var found: [String: URL] = [:]
-        let projects = Self.shelves.flatMap { folders(Self.root.appending(path: $0.folder)) }
+        let projects = folders(Self.root)
         loose = Backup.loose(in: projects)
         held = held.filter { h in loose.contains { $0.id == h.key } }
         for dir in projects {
@@ -128,17 +132,13 @@ import Observation
         local = found
     }
 
-    func place(of repo: Repo) -> String? {
-        guard let folder = local[repo.id]?.deletingLastPathComponent().lastPathComponent else { return nil }
-        return Self.shelves.first { $0.folder == folder }?.label ?? folder
-    }
-
-    func clone(_ repo: Repo, to shelf: String) async {
-        let dest = Self.root.appending(path: shelf).appending(path: repo.name)
+    func clone(_ repo: Repo) async {
+        let dest = Self.root.appending(path: repo.name)
         cloning.insert(repo.id); defer { cloning.remove(repo.id) }
         var args = ["repo", "clone", repo.nameWithOwner, dest.path]
         if repo.isHeavy { args += ["--", "--filter=blob:none"] }
-        let out = await Shell.run("/opt/homebrew/bin/gh", args)
+        guard let gh = Shell.gh else { setup = .noTool; return }
+        let out = await Shell.run(gh, args)
         problem = out.ok ? nil : "Couldn't download \(repo.name).\n\(out.error.suffix(240))"
         scan()
     }

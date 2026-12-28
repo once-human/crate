@@ -31,14 +31,36 @@ struct ContentView: View {
     @Environment(Store.self) private var store
     var body: some View {
         HStack(spacing: 0) {
-            Library()
-            if let repo = store.selected {
+            if let setup = store.setup { Welcome(setup: setup) } else { Library() }
+            if store.setup == nil, let repo = store.selected {
                 Rectangle().fill(Color.rule).frame(width: 1)
                 Story(repo: repo).id(repo.id).frame(width: 384).background(Color.panel)
             }
         }
         .background(Color.night).foregroundStyle(Color.ivory).tint(.clay)
         .ignoresSafeArea()
+    }
+}
+
+/// Shown until Crate can read your projects.
+struct Welcome: View {
+    @Environment(Store.self) private var store
+    let setup: Store.Setup
+    var body: some View {
+        let command = setup == .noTool ? "brew install gh" : "gh auth login --web"
+        VStack(alignment: .leading, spacing: 18) {
+            Text("Crate").font(.serif(68, .medium)).tracking(-1.8)
+            Text(setup == .noTool ? "Crate reads your projects through GitHub's own command line tool. Install it, then sign in." : "Sign in to GitHub to see your projects. Crate never sees your password.")
+                .font(.serif(19)).foregroundStyle(Color.quiet).lineSpacing(4).frame(maxWidth: 480, alignment: .leading)
+            Text(command).font(.code(14)).textSelection(.enabled).padding(.horizontal, 14).frame(height: 40).background(Color.panel, in: .rect(cornerRadius: 7))
+            HStack(spacing: 8) {
+                Button("Copy command") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(command, forType: .string) }.buttonStyle(Solid())
+                Button("Open Terminal") { NSWorkspace.shared.open(URL(filePath: "/System/Applications/Utilities/Terminal.app")) }.buttonStyle(Outline())
+                Button("Try again") { Task { await store.refresh(); store.scan() } }.buttonStyle(Outline())
+            }
+            if setup == .noTool { Link("Other ways to install it", destination: URL(string: "https://cli.github.com")!).font(.system(size: 13)) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -168,7 +190,7 @@ struct Feature: View {
                     Text(repo.name).font(.serif(25, .medium)).lineLimit(2).multilineTextAlignment(.leading)
                     if let d = repo.description, !d.isEmpty { Text(d).font(.serif(14)).foregroundStyle(Color.quiet).lineSpacing(2).lineLimit(4).multilineTextAlignment(.leading) }
                     Spacer(minLength: 0)
-                    Label(running ? "Running" : store.place(of: repo) ?? "", systemImage: running ? "circle.fill" : "folder")
+                    Label(running ? "Running" : repo.language ?? "On this Mac", systemImage: running ? "circle.fill" : "folder")
                         .font(.system(size: 12)).foregroundStyle(running ? Color.clay : Color.quiet)
                 }
                 .padding(18).frame(width: 216, height: 210, alignment: .topLeading)
@@ -251,12 +273,7 @@ struct Story: View {
             HStack { ProgressView().controlSize(.small); Text("Downloading") }
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Download to").font(.serif(17, .medium))
-                HStack(spacing: 8) {
-                    ForEach(Store.shelves, id: \.folder) { shelf in
-                        Button(shelf.label) { Task { await store.clone(repo, to: shelf.folder) } }.buttonStyle(Outline()).help("~/Developer/\(shelf.folder)")
-                    }
-                }
+                Button("Download", systemImage: "arrow.down") { Task { await store.clone(repo) } }.buttonStyle(Solid()).help("Saves it in ~/Developer/\(repo.name)")
                 if repo.isHeavy { Text("This one is big, so only current files are downloaded. Git fetches older versions when you need them.").font(.system(size: 12)).foregroundStyle(Color.quiet) }
             }
         }
@@ -276,7 +293,7 @@ struct Story: View {
                 Text("Crate can't tell how to run this one. Open it in an editor instead.").font(.system(size: 13)).foregroundStyle(Color.quiet)
             }
             HStack(spacing: 8) {
-                Button("VS Code") { store.open(dir, with: "/Applications/Visual Studio Code.app") }
+                if let code = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.microsoft.VSCode") { Button("VS Code") { store.open(dir, with: code.path) } }
                 Button("Terminal") { store.open(dir, with: "/System/Applications/Utilities/Terminal.app") }
                 Button("Finder") { NSWorkspace.shared.activateFileViewerSelecting([dir]) }
             }

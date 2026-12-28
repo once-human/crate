@@ -4,21 +4,27 @@ Every project you've put on GitHub, in one place on your Mac. Each one gets its 
 
 - **Browse** by year, or search names, languages and descriptions.
 - **Download** a project, then press **Run**. Crate works out the command from its files.
-- **Back up** new work. A project in `~/Developer` with no copy on GitHub becomes a private repo once it hasn't changed for 10 minutes. Crate won't upload one that seems to contain passwords or keys. You can turn this off in the **Project** menu.
+- **Back up** new work. A project in `~/Developer` with no copy on GitHub becomes a private repo once it hasn't changed for 10 minutes, as long as Crate is open. Crate won't upload one that seems to contain passwords or keys. You can turn this off in the **Project** menu.
 
 ## Build it
 
-You need macOS 15 or later, Xcode, and [`gh`](https://cli.github.com) signed in to your account.
+You need macOS 15 or later, Xcode, and a GitHub account. Crate shows the projects of whoever is signed in to GitHub's command line tool.
 
 ```sh
+brew install gh
+gh auth login --web
+git clone https://github.com/once-human/crate.git
+cd crate
 ./build.sh
 ```
 
 This installs Crate in `~/Applications` and opens it. To edit it in Xcode, open `Package.swift`.
 
+Projects you download go straight into `~/Developer`. To use another folder, change `root` in `Store.swift`.
+
 ## On your iPhone
 
-Open `iphone/Crate.xcodeproj`, choose your team and your phone, then press Run. It shows the public projects, with the same prints. With a free Apple account the app stops opening after 7 days, and running it again from Xcode brings it back.
+Open `iphone/Crate.xcodeproj`, choose your team under **Signing & Capabilities**, pick your phone and press **Run**. Then type any GitHub username to see its public projects. With a free Apple account the app stops opening after 7 days, and running it again from Xcode brings it back.
 
 ## How it's organised
 

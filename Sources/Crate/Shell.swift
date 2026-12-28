@@ -7,12 +7,17 @@ enum Shell {
         let keep: Set = ["HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "SSH_AUTH_SOCK"]
         var env = ProcessInfo.processInfo.environment.filter { keep.contains($0.key) }
         let home = NSHomeDirectory()
-        env["PATH"] = ["\(home)/.local/share/mise/shims", "\(home)/.local/bin", "/opt/homebrew/bin",
+        env["PATH"] = ["\(home)/.local/share/mise/shims", "\(home)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin",
                        "/usr/bin", "/bin", "/usr/sbin", "/sbin"].joined(separator: ":")
         env["NO_COLOR"] = "1"
         env["GH_PROMPT_DISABLED"] = "1"
         env["GIT_TERMINAL_PROMPT"] = "0"
         return env
+    }
+
+    /// GitHub's command line tool, wherever Homebrew or its installer put it.
+    static var gh: String? {
+        ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", NSHomeDirectory() + "/.local/bin/gh", "/opt/local/bin/gh"].first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
     struct Output { let ok: Bool; let data: Data; let error: String }

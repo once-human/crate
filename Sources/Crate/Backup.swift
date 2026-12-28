@@ -1,6 +1,6 @@
 import Foundation
 
-/// A folder in ~/Developer/<shelf>/ that has no copy on GitHub yet.
+/// A folder in ~/Developer that has no copy on GitHub yet.
 struct Loose: Identifiable, Hashable {
     let url: URL
     var id: String { url.path }
@@ -124,7 +124,8 @@ enum Backup {
             throw error
         }
         let name = dir.lastPathComponent.replacing(/[^A-Za-z0-9._-]+/, with: "-")
-        let out = await Shell.run("/opt/homebrew/bin/gh", ["repo", "create", name, "--private", "--source", dir.path, "--remote", "origin", "--push"])
+        guard let gh = Shell.gh else { throw Failure.other("Install GitHub's command line tool first.") }
+        let out = await Shell.run(gh, ["repo", "create", name, "--private", "--source", dir.path, "--remote", "origin", "--push"])
         guard out.ok else {
             throw Failure.other(out.error.contains("already exists") ? "You already have a repo called \(name) on GitHub. Rename this folder, or connect it yourself." : String(out.error.suffix(240)))
         }

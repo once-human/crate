@@ -1,0 +1,5 @@
+// Your Apple team goes in Local.xcconfig next to this file, which Git ignores:
+//   DEVELOPMENT_TEAM = ABCDE12345
+// Or choose it in Xcode under Signing & Capabilities.
+PRODUCT_BUNDLE_IDENTIFIER = app.crate.pocket.$(DEVELOPMENT_TEAM)
+#include? "Local.xcconfig"

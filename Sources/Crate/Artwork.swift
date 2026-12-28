@@ -29,8 +29,8 @@ enum Artwork {
         (["ecohub", "gift", "govind"], plant),
         (["social", "webhook", "message", "chat"], plane),
         (["hast", "tree", " graph", " rust "], tree),
-        (["portfolio", "pfolio", ".com", "onkaryaglewad"], person),
-        (["profile", "personal", "onkar", "khushi", "avatar", "ready player", "human"], portrait),
+        (["portfolio", "pfolio", ".com"], person),
+        (["profile", "personal", "avatar", "ready player", "human"], portrait),
         (["mysql", "storage", "server", "backend", " api ", "django"], database),
         (["site", "web", "landing", "wix", "twentytwenty", "starter"], page),
     ]
