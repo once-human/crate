@@ -41,3 +41,7 @@ Open `iphone/Crate.xcodeproj`, choose your team under **Signing & Capabilities**
 To add a print, write a function in `Artwork.swift` and add its keywords to `subjects`.
 
 Crate reads your projects through `gh`, so it never sees your GitHub password or token.
+
+## Licence
+
+[MIT](LICENSE)
